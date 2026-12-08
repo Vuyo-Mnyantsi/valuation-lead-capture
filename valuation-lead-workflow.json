@@ -1,0 +1,273 @@
+{
+ "name": "Valuation lead intake",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "valuation-lead",
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000001",
+   "name": "Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "b2000000-0000-4000-8000-000000000001"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.body.consent }}",
+       "rightValue": "on",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "c2",
+       "leftValue": "={{ $json.body.website || '' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000002",
+   "name": "Consented and not spam",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "databasePage",
+    "operation": "create",
+    "databaseId": {
+     "__rl": true,
+     "mode": "list",
+     "value": ""
+    },
+    "title": "={{ $('Webhook').item.json.body.first_name + ' ' + $('Webhook').item.json.body.surname }}",
+    "propertiesUi": {
+     "propertyValues": [
+      {
+       "key": "First name|rich_text",
+       "textContent": "={{ $('Webhook').item.json.body.first_name }}"
+      },
+      {
+       "key": "Surname|rich_text",
+       "textContent": "={{ $('Webhook').item.json.body.surname }}"
+      },
+      {
+       "key": "Address|rich_text",
+       "textContent": "={{ $('Webhook').item.json.body.address }}"
+      },
+      {
+       "key": "Cell|phone_number",
+       "phoneValue": "={{ $('Webhook').item.json.body.cell }}"
+      },
+      {
+       "key": "Email|email",
+       "emailValue": "={{ $('Webhook').item.json.body.email }}"
+      },
+      {
+       "key": "Valuation requested|select",
+       "selectValue": "={{ $('Webhook').item.json.body.valuation_requested }}"
+      },
+      {
+       "key": "Selling intent|select",
+       "selectValue": "={{ $('Webhook').item.json.body.selling_intent || 'not_sure' }}"
+      },
+      {
+       "key": "Consent given|checkbox",
+       "checkboxValue": true
+      },
+      {
+       "key": "Consent text|rich_text",
+       "textContent": "={{ $('Webhook').item.json.body.consent_text }}"
+      },
+      {
+       "key": "Consent time|rich_text",
+       "textContent": "={{ $('Webhook').item.json.body.consent_timestamp }}"
+      },
+      {
+       "key": "Status|select",
+       "selectValue": "New"
+      },
+      {
+       "key": "Source|rich_text",
+       "textContent": "={{ 'Landing page. Channels ticked: whatsapp=' + ($('Webhook').item.json.body.ch_whatsapp || 'no') + ', email=' + ($('Webhook').item.json.body.ch_email || 'no') + ', sms=' + ($('Webhook').item.json.body.ch_sms || 'no') }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000003",
+   "name": "Save lead to Notion",
+   "type": "n8n-nodes-base.notion",
+   "typeVersion": 2.2,
+   "position": [
+    480,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "agent@example.com",
+    "toEmail": "agent@example.com",
+    "subject": "={{ 'New valuation lead: ' + $('Webhook').item.json.body.first_name + ' ' + $('Webhook').item.json.body.surname + ' (valuation: ' + $('Webhook').item.json.body.valuation_requested + ')' }}",
+    "emailFormat": "html",
+    "html": "=<p>New lead from the landing page.</p><p><b>Name:</b> {{ $('Webhook').item.json.body.first_name }} {{ $('Webhook').item.json.body.surname }}<br><b>Address:</b> {{ $('Webhook').item.json.body.address }}<br><b>Cell:</b> {{ $('Webhook').item.json.body.cell }}<br><b>Email:</b> {{ $('Webhook').item.json.body.email }}<br><b>Valuation requested:</b> {{ $('Webhook').item.json.body.valuation_requested }}<br><b>Selling intent:</b> {{ $('Webhook').item.json.body.selling_intent || 'not_sure' }}<br><b>Channels ticked:</b> whatsapp={{ $('Webhook').item.json.body.ch_whatsapp || 'no' }}, email={{ $('Webhook').item.json.body.ch_email || 'no' }}, sms={{ $('Webhook').item.json.body.ch_sms || 'no' }}</p><p>Open the Valuation leads database in Notion to add your comps.</p>",
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000004",
+   "name": "Alert the agent",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    720,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c3",
+       "leftValue": "={{ $('Webhook').item.json.body.valuation_requested }}",
+       "rightValue": "yes",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "c4",
+       "leftValue": "={{ $('Webhook').item.json.body.ch_email || '' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000005",
+   "name": "Wants valuation and allowed email",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    960,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "[Agent name] <agent@example.com>",
+    "toEmail": "={{ $('Webhook').item.json.body.email }}",
+    "subject": "We have your free valuation request",
+    "emailFormat": "html",
+    "html": "=<p>Hi {{ $('Webhook').item.json.body.first_name }},</p><p>Thank you for requesting a free valuation for {{ $('Webhook').item.json.body.address }}. [Agent name] from [Agency name] is preparing your report and will send it to you.</p><p>If you did not make this request, or you would like us to stop contacting you, reply to this email with STOP.</p><p>[Agent name]<br>[Agency name]</p>",
+    "options": {}
+   },
+   "id": "a1000000-0000-4000-8000-000000000006",
+   "name": "Confirm to owner",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1200,
+    -160
+   ]
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Consented and not spam",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consented and not spam": {
+   "main": [
+    [
+     {
+      "node": "Save lead to Notion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save lead to Notion": {
+   "main": [
+    [
+     {
+      "node": "Alert the agent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert the agent": {
+   "main": [
+    [
+     {
+      "node": "Wants valuation and allowed email",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wants valuation and allowed email": {
+   "main": [
+    [
+     {
+      "node": "Confirm to owner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {}
+}
